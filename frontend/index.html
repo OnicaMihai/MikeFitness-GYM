@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MikeFit Gym — Sistem Gestiune Sală Fitness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div>
+        <div class="fw-bold text-white fs-5 lh-1">MikeFit Gym</div>
+        <small class="text-secondary" style="font-size: 0.75rem;">Management Studio</small>
+      </div>
+    </div>
+
+    <nav class="nav-sidebar">
+      <div class="text-uppercase text-secondary fw-semibold px-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.08em;">Meniu Principal</div>
+      <a class="nav-link active" onclick="switchSection('dashboard', this)">
+        <i class="bi bi-grid-1x2-fill"></i> Panou General
+      </a>
+      <a class="nav-link" onclick="switchSection('users', this)">
+        <i class="bi bi-people-fill"></i> Utilizatori & Roluri
+      </a>
+      <a class="nav-link" onclick="switchSection('memberships', this)">
+        <i class="bi bi-credit-card-2-front-fill"></i> Tipuri Abonamente
+      </a>
+      <a class="nav-link" onclick="switchSection('subscriptions', this)">
+        <i class="bi bi-person-badge-fill"></i> Abonamente Clienți
+      </a>
+      <a class="nav-link" onclick="switchSection('classes', this)">
+        <i class="bi bi-calendar2-week-fill"></i> Orar Clase Fitness
+      </a>
+      <a class="nav-link" onclick="switchSection('bookings', this)">
+        <i class="bi bi-bookmark-check-fill"></i> Rezervări Clase
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2 text-success">
+        <span class="spinner-grow spinner-grow-sm" role="status"></span>
+        <span>PostgreSQL Neon Activ</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-wrapper">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div>
+        <h4 class="fw-bold mb-0" id="pageTitle">Panou General</h4>
+        <small class="text-muted" id="pageSubtitle">Privire de ansamblu asupra activității sălii de fitness</small>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div class="input-group" style="width: 260px;">
+          <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="globalSearch" class="form-control bg-light border-start-0" placeholder="Caută rapid în tabel..." onkeyup="filterCurrentTable()">
+        </div>
+        <button onclick="loadAll(true)" class="btn btn-outline-primary d-flex align-items-center gap-2">
+          <i class="bi bi-arrow-clockwise"></i> Actualizează
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="kpi-card d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-medium">Total Utilizatori</div>
+            <h3 class="fw-bold mb-0 mt-1" id="kpi_users">0</h3>
+            <small class="text-primary" id="kpi_users_sub">0 clienți • 0 antrenori</small>
+          </div>
+          <div class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-medium">Abonamente Active</div>
+            <h3 class="fw-bold mb-0 mt-1" id="kpi_subs">0</h3>
+            <small class="text-success" id="kpi_revenue">0 RON încasări active</small>
+          </div>
+          <div class="kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-wallet2"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-medium">Clase Programate</div>
+            <h3 class="fw-bold mb-0 mt-1" id="kpi_classes">0</h3>
+            <small class="text-info" id="kpi_capacity">0 locuri totale</small>
+          </div>
+          <div class="kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-calendar-event"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-medium">Rezervări Confirmate</div>
+            <h3 class="fw-bold mb-0 mt-1" id="kpi_bookings">0</h3>
+            <small class="text-warning" id="kpi_bookings_sub">Participanți înscriși</small>
+          </div>
+          <div class="kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-check2-circle"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0. DASHBOARD OVERVIEW -->
+    <section id="sec-dashboard" class="section-view active">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="panel-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0"><i class="bi bi-calendar2-check text-primary me-2"></i>Grad Ocupare Clase Fitness</h5>
+              <button class="btn btn-sm btn-light" onclick="switchSection('classes', document.querySelectorAll('.nav-sidebar .nav-link')[4])">Vezi toate</button>
+            </div>
+            <div id="dashboardClassesList"></div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="panel-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Ultimele Abonamente</h5>
+              <button class="btn btn-sm btn-light" onclick="switchSection('subscriptions', document.querySelectorAll('.nav-sidebar .nav-link')[3])">Gestionează</button>
+            </div>
+            <div id="dashboardSubsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. UTILIZATORI -->
+    <section id="sec-users" class="section-view">
+      <div class="panel-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-person-plus-fill text-primary me-2"></i>Adaugă Utilizator Nou</h6>
+        <div class="row g-2">
+          <div class="col-md-3"><input type="text" id="u_nume" class="form-control" placeholder="Nume complet"></div>
+          <div class="col-md-3"><input type="email" id="u_email" class="form-control" placeholder="Email (ex: ion@gmail.com)"></div>
+          <div class="col-md-2"><input type="text" id="u_tel" class="form-control" placeholder="Telefon"></div>
+          <div class="col-md-2">
+            <select id="u_rol" class="form-select">
+              <option value="3">Client</option>
+              <option value="2">Trainer (Antrenor)</option>
+              <option value="1">Admin</option>
+            </select>
+          </div>
+          <div class="col-md-2"><button onclick="addUser()" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Adaugă</button></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="table-responsive">
+          <table class="table table-hover searchable-table">
+            <thead><tr><th>ID</th><th>Utilizator</th><th>Email</th><th>Telefon</th><th>Rol</th><th class="text-end">Acțiuni</th></tr></thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TIPURI ABONAMENTE -->
+    <section id="sec-memberships" class="section-view">
+      <div class="panel-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Creează Pachet Abonament</h6>
+        <div class="row g-2">
+          <div class="col-md-4"><input type="text" id="m_den" class="form-control" placeholder="Denumire (ex: VIP Lunar)"></div>
+          <div class="col-md-3"><input type="number" id="m_pret" class="form-control" placeholder="Preț (RON)"></div>
+          <div class="col-md-3"><input type="number" id="m_dur" class="form-control" placeholder="Durată (zile)"></div>
+          <div class="col-md-2"><button onclick="addMembership()" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Adaugă</button></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="table-responsive">
+          <table class="table table-hover searchable-table">
+            <thead><tr><th>ID</th><th>Denumire Pachet</th><th>Preț</th><th>Valabilitate</th><th class="text-end">Acțiuni</th></tr></thead>
+            <tbody id="membershipsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ABONAMENTE CLIENTI -->
+    <section id="sec-subscriptions" class="section-view">
+      <div class="panel-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-person-check-fill text-primary me-2"></i>Activează Abonament pentru un Client</h6>
+        <div class="row g-2">
+          <div class="col-md-3">
+            <select id="s_client" class="form-select"></select>
+          </div>
+          <div class="col-md-3">
+            <select id="s_type" class="form-select" onchange="autoCalcEndDate()"></select>
+          </div>
+          <div class="col-md-2"><input type="date" id="s_start" class="form-control" onchange="autoCalcEndDate()"></div>
+          <div class="col-md-2"><input type="date" id="s_end" class="form-control"></div>
+          <div class="col-md-2"><button onclick="addSubscription()" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> Activează</button></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="table-responsive">
+          <table class="table table-hover searchable-table">
+            <thead><tr><th>ID</th><th>Client</th><th>Tip Abonament</th><th>Data Start</th><th>Data Expirare</th><th>Status</th><th class="text-end">Acțiuni</th></tr></thead>
+            <tbody id="subscriptionsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CLASE FITNESS -->
+    <section id="sec-classes" class="section-view">
+      <div class="panel-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-calendar-plus-fill text-primary me-2"></i>Programează Clasă Nouă</h6>
+        <div class="row g-2">
+          <div class="col-md-3"><input type="text" id="c_titlu" class="form-control" placeholder="Titlu (ex: CrossFit)"></div>
+          <div class="col-md-2"><select id="c_trainer" class="form-select"></select></div>
+          <div class="col-md-2"><input type="number" id="c_cap" class="form-control" placeholder="Locuri max."></div>
+          <div class="col-md-2"><input type="datetime-local" id="c_data" class="form-control"></div>
+          <div class="col-md-1"><input type="text" id="c_sala" class="form-control" placeholder="Sală"></div>
+          <div class="col-md-2"><button onclick="addClass()" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Programează</button></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="table-responsive">
+          <table class="table table-hover searchable-table">
+            <thead><tr><th>ID</th><th>Clasă</th><th>Antrenor</th><th>Ocupare</th><th>Data & Ora</th><th>Sală</th><th class="text-end">Acțiuni</th></tr></thead>
+            <tbody id="classesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. REZERVARI -->
+    <section id="sec-bookings" class="section-view">
+      <div class="panel-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-bookmark-plus-fill text-primary me-2"></i>Înscrie Client la o Clasă</h6>
+        <div class="row g-2">
+          <div class="col-md-5"><select id="b_client" class="form-select"></select></div>
+          <div class="col-md-5"><select id="b_class" class="form-select"></select></div>
+          <div class="col-md-2"><button onclick="addBooking()" class="btn btn-primary w-100"><i class="bi bi-bookmark-check"></i> Rezervă</button></div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="table-responsive">
+          <table class="table table-hover searchable-table">
+            <thead><tr><th>ID</th><th>Client</th><th>Clasă Rezervată</th><th>Data Înscrierii</th><th>Status</th><th class="text-end">Acțiuni</th></tr></thead>
+            <tbody id="bookingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL EDITARE UNIVERSAL -->
+  <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold" id="editModalTitle">Editează</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="editModalBody"></div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anulează</button>
+          <button type="button" class="btn btn-primary" onclick="saveEdit()"><i class="bi bi-save me-1"></i> Salvează modificările</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="liveToast" class="toast align-items-center text-bg-dark border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="toastMessage">Acțiune realizată cu succes!</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let store = { users: [], memberships: [], subscriptions: [], classes: [], bookings: [] };
+    let currentEdit = { entity: null, id: null };
+    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+    const toastEl = new bootstrap.Toast(document.getElementById('liveToast'), { delay: 3000 });
+
+    const sectionMeta = {
+      dashboard: ['Panou General', 'Privire de ansamblu asupra activității sălii de fitness'],
+      users: ['Utilizatori & Roluri', 'Gestionează administratorii, antrenorii și membrii sălii'],
+      memberships: ['Tipuri de Abonamente', 'Configurează pachetele, tarifele și durata acestora'],
+      subscriptions: ['Abonamente Clienți', 'Evidența abonamentelor active, expirate sau anulate'],
+      classes: ['Orar Clase Fitness', 'Programarea ședințelor de grup și alocarea antrenorilor'],
+      bookings: ['Rezervări Clase', 'Monitorizează înscrierile clienților la antrenamente']
+    };
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('liveToast');
+      el.className = `toast align-items-center border-0 ${isError ? 'text-bg-danger' : 'text-bg-success'}`;
+      document.getElementById('toastMessage').textContent = msg;
+      toastEl.show();
+    }
+
+    function switchSection(secId, navEl) {
+      document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+      document.getElementById(`sec-${secId}`).classList.add('active');
+      document.querySelectorAll('.nav-sidebar .nav-link').forEach(l => l.classList.remove('active'));
+      if (navEl) navEl.classList.add('active');
+      document.getElementById('pageTitle').textContent = sectionMeta[secId][0];
+      document.getElementById('pageSubtitle').textContent = sectionMeta[secId][1];
+      document.getElementById('globalSearch').value = '';
+      filterCurrentTable();
+    }
+
+    function filterCurrentTable() {
+      const q = document.getElementById('globalSearch').value.toLowerCase();
+      document.querySelectorAll('.section-view.active tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function getInitials(name) {
+      return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    }
+
+    function toLocalDatetimeInput(isoStr) {
+      const d = new Date(isoStr);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    async function apiCall(url, method, body = null, successMsg = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast('Eroare: ' + (err.error || 'Operațiune eșuată'), true);
+        return false;
+      }
+      if (successMsg) showToast(successMsg);
+      return true;
+    }
+
+    function populateDropdowns() {
+      const clients = store.users.filter(u => u.rol_id == 3);
+      const trainers = store.users.filter(u => u.rol_id == 2);
+
+      const clientOpts = clients.length
+        ? clients.map(c => `<option value="${c.id}">${c.nume} (${c.email})</option>`).join('')
+        : '<option value="">Niciun client disponibil</option>';
+
+      const trainerOpts = trainers.length
+        ? trainers.map(t => `<option value="${t.id}">${t.nume}</option>`).join('')
+        : '<option value="">Niciun antrenor disponibil</option>';
+
+      const typeOpts = store.memberships.map(m =>
+        `<option value="${m.id}" data-days="${m.durata_zile}">${m.denumire} — ${m.pret} RON (${m.durata_zile} zile)</option>`
+      ).join('');
+
+      const classOpts = store.classes.map(c =>
+        `<option value="${c.id}">${c.titlu} (${new Date(c.data_ora).toLocaleDateString('ro-RO')} • ${c.sala})</option>`
+      ).join('');
+
+      document.getElementById('s_client').innerHTML = clientOpts;
+      document.getElementById('b_client').innerHTML = clientOpts;
+      document.getElementById('c_trainer').innerHTML = trainerOpts;
+      document.getElementById('s_type').innerHTML = typeOpts;
+      document.getElementById('b_class').innerHTML = classOpts;
+
+      if (!document.getElementById('s_start').value) {
+        document.getElementById('s_start').valueAsDate = new Date();
+        autoCalcEndDate();
+      }
+    }
+
+    function autoCalcEndDate() {
+      const sel = document.getElementById('s_type');
+      const startVal = document.getElementById('s_start').value;
+      if (!sel.selectedOptions.length || !startVal) return;
+      const days = parseInt(sel.selectedOptions[0].dataset.days || 30);
+      const d = new Date(startVal);
+      d.setDate(d.getDate() + days);
+      document.getElementById('s_end').value = d.toISOString().split('T')[0];
+    }
+
+    function updateKPIsAndOverview() {
+      const clients = store.users.filter(u => u.rol_id == 3).length;
+      const trainers = store.users.filter(u => u.rol_id == 2).length;
+      document.getElementById('kpi_users').textContent = store.users.length;
+      document.getElementById('kpi_users_sub').textContent = `${clients} clienți • ${trainers} antrenori`;
+
+      const activeSubs = store.subscriptions.filter(s => s.status === 'activ');
+      const revenue = activeSubs.reduce((sum, s) => {
+        const m = store.memberships.find(x => x.id === s.membership_type_id);
+        return sum + (m ? parseFloat(m.pret) : 0);
+      }, 0);
+      document.getElementById('kpi_subs').textContent = activeSubs.length;
+      document.getElementById('kpi_revenue').textContent = `${revenue.toFixed(0)} RON valoare activă`;
+
+      const totalCap = store.classes.reduce((sum, c) => sum + parseInt(c.capacitate_maxima), 0);
+      document.getElementById('kpi_classes').textContent = store.classes.length;
+      document.getElementById('kpi_capacity').textContent = `${totalCap} locuri disponibile`;
+
+      const confBookings = store.bookings.filter(b => b.status === 'confirmata').length;
+      document.getElementById('kpi_bookings').textContent = confBookings;
+      document.getElementById('kpi_bookings_sub').textContent = `din ${store.bookings.length} rezervări totale`;
+
+      document.getElementById('dashboardClassesList').innerHTML = store.classes.map(c => {
+        const enrolled = store.bookings.filter(b => b.class_id === c.id && b.status === 'confirmata').length;
+        const pct = Math.min(100, Math.round((enrolled / c.capacitate_maxima) * 100));
+        return `
+          <div class="mb-3 pb-2 border-bottom">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div>
+                <span class="fw-semibold">${c.titlu}</span>
+                <span class="text-muted small ms-2">• Antrenor: ${c.trainer} (${c.sala})</span>
+              </div>
+              <span class="badge badge-soft-primary">${enrolled} / ${c.capacitate_maxima} locuri</span>
+            </div>
+            <div class="progress" style="height: 7px;">
+              <div class="progress-bar bg-primary" style="width: ${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('') || '<p class="text-muted">Nicio clasă programată.</p>';
+
+      document.getElementById('dashboardSubsList').innerHTML = store.subscriptions.slice(0, 5).map(s => {
+        const badgeCls = s.status === 'activ' ? 'badge-soft-success' : (s.status === 'expirat' ? 'badge-soft-warning' : 'badge-soft-danger');
+        return `
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <div class="fw-semibold">${s.client}</div>
+              <small class="text-muted">${s.abonament}</small>
+            </div>
+            <span class="badge ${badgeCls} px-2 py-1 text-uppercase">${s.status}</span>
+          </div>`;
+      }).join('') || '<p class="text-muted">Niciun abonament înregistrat.</p>';
+    }
+
+    async function loadAll(notify = false) {
+      const [u, m, s, c, b] = await Promise.all([
+        fetch('/api/users').then(r => r.json()),
+        fetch('/api/memberships').then(r => r.json()),
+        fetch('/api/subscriptions').then(r => r.json()),
+        fetch('/api/classes').then(r => r.json()),
+        fetch('/api/bookings').then(r => r.json())
+      ]);
+      store = { users: u, memberships: m, subscriptions: s, classes: c, bookings: b };
+
+      renderUsers();
+      renderMemberships();
+      renderSubscriptions();
+      renderClasses();
+      renderBookings();
+      populateDropdowns();
+      updateKPIsAndOverview();
+
+      if (notify) showToast('Datele au fost sincronizate cu baza de date!');
+    }
+
+    function renderUsers() {
+      document.getElementById('usersTable').innerHTML = store.users.map(u => {
+        const roleBadge = u.rol_id == 1 ? 'badge-soft-purple' : (u.rol_id == 2 ? 'badge-soft-primary' : 'badge-soft-success');
+        return `
+          <tr>
+            <td class="text-muted fw-semibold">#${u.id}</td>
+            <td><span class="avatar-circle">${getInitials(u.nume)}</span><span class="fw-semibold">${u.nume}</span></td>
+            <td>${u.email}</td>
+            <td>${u.telefon || '<span class="text-muted">-</span>'}</td>
+            <td><span class="badge ${roleBadge} px-2 py-1">${u.rol}</span></td>
+            <td class="text-end">
+              <button onclick="openEditModal('users', ${u.id})" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+              <button onclick="delItem('/api/users/${u.id}')" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderMemberships() {
+      document.getElementById('membershipsTable').innerHTML = store.memberships.map(m => `
+        <tr>
+          <td class="text-muted fw-semibold">#${m.id}</td>
+          <td class="fw-semibold">${m.denumire}</td>
+          <td><span class="fw-bold text-success">${m.pret} RON</span></td>
+          <td><span class="badge bg-light text-dark border">${m.durata_zile} zile</span></td>
+          <td class="text-end">
+            <button onclick="openEditModal('memberships', ${m.id})" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+            <button onclick="delItem('/api/memberships/${m.id}')" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderSubscriptions() {
+      document.getElementById('subscriptionsTable').innerHTML = store.subscriptions.map(s => {
+        const badgeCls = s.status === 'activ' ? 'badge-soft-success' : (s.status === 'expirat' ? 'badge-soft-warning' : 'badge-soft-danger');
+        return `
+          <tr>
+            <td class="text-muted fw-semibold">#${s.id}</td>
+            <td class="fw-semibold">${s.client}</td>
+            <td>${s.abonament}</td>
+            <td>${String(s.data_start).split('T')[0]}</td>
+            <td>${String(s.data_sfarsit).split('T')[0]}</td>
+            <td><span class="badge ${badgeCls} px-2 py-1 text-uppercase">${s.status}</span></td>
+            <td class="text-end">
+              <button onclick="openEditModal('subscriptions', ${s.id})" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+              <button onclick="delItem('/api/subscriptions/${s.id}')" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderClasses() {
+      document.getElementById('classesTable').innerHTML = store.classes.map(c => {
+        const enrolled = store.bookings.filter(b => b.class_id === c.id && b.status === 'confirmata').length;
+        return `
+          <tr>
+            <td class="text-muted fw-semibold">#${c.id}</td>
+            <td class="fw-semibold">${c.titlu}</td>
+            <td>${c.trainer}</td>
+            <td><span class="badge badge-soft-primary">${enrolled} / ${c.capacitate_maxima} locuri</span></td>
+            <td>${new Date(c.data_ora).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+            <td><span class="badge bg-light text-dark border">${c.sala}</span></td>
+            <td class="text-end">
+              <button onclick="openEditModal('classes', ${c.id})" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+              <button onclick="delItem('/api/classes/${c.id}')" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderBookings() {
+      document.getElementById('bookingsTable').innerHTML = store.bookings.map(b => {
+        const badgeCls = b.status === 'confirmata' ? 'badge-soft-success' : 'badge-soft-danger';
+        return `
+          <tr>
+            <td class="text-muted fw-semibold">#${b.id}</td>
+            <td class="fw-semibold">${b.client}</td>
+            <td>${b.clasa}</td>
+            <td>${new Date(b.data_rezervare).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+            <td><span class="badge ${badgeCls} px-2 py-1 text-uppercase">${b.status}</span></td>
+            <td class="text-end">
+              <button onclick="openEditModal('bookings', ${b.id})" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+              <button onclick="delItem('/api/bookings/${b.id}')" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // CREATE HANDLERS
+    async function addUser() {
+      const ok = await apiCall('/api/users', 'POST', {
+        nume: document.getElementById('u_nume').value,
+        email: document.getElementById('u_email').value,
+        telefon: document.getElementById('u_tel').value,
+        rol_id: document.getElementById('u_rol').value
+      }, 'Utilizator adăugat cu succes!');
+      if (ok) {
+        document.getElementById('u_nume').value = '';
+        document.getElementById('u_email').value = '';
+        document.getElementById('u_tel').value = '';
+        loadAll();
+      }
+    }
+
+    async function addMembership() {
+      const ok = await apiCall('/api/memberships', 'POST', {
+        denumire: document.getElementById('m_den').value,
+        pret: document.getElementById('m_pret').value,
+        durata_zile: document.getElementById('m_dur').value
+      }, 'Tip de abonament adăugat!');
+      if (ok) {
+        document.getElementById('m_den').value = '';
+        document.getElementById('m_pret').value = '';
+        document.getElementById('m_dur').value = '';
+        loadAll();
+      }
+    }
+
+    async function addSubscription() {
+      const ok = await apiCall('/api/subscriptions', 'POST', {
+        client_id: document.getElementById('s_client').value,
+        membership_type_id: document.getElementById('s_type').value,
+        data_start: document.getElementById('s_start').value,
+        data_sfarsit: document.getElementById('s_end').value
+      }, 'Abonament activat!');
+      if (ok) loadAll();
+    }
+
+    async function addClass() {
+      const ok = await apiCall('/api/classes', 'POST', {
+        titlu: document.getElementById('c_titlu').value,
+        trainer_id: document.getElementById('c_trainer').value,
+        capacitate_maxima: document.getElementById('c_cap').value,
+        data_ora: document.getElementById('c_data').value,
+        sala: document.getElementById('c_sala').value
+      }, 'Clasă programată!');
+      if (ok) loadAll();
+    }
+
+    async function addBooking() {
+      const ok = await apiCall('/api/bookings', 'POST', {
+        client_id: document.getElementById('b_client').value,
+        class_id: document.getElementById('b_class').value
+      }, 'Rezervare confirmată!');
+      if (ok) loadAll();
+    }
+
+    // EDIT MODAL
+    function openEditModal(entity, id) {
+      currentEdit = { entity, id };
+      const item = store[entity].find(x => x.id === id);
+      if (!item) return;
+
+      const titleEl = document.getElementById('editModalTitle');
+      const bodyEl = document.getElementById('editModalBody');
+
+      const clients = store.users.filter(u => u.rol_id == 3);
+      const trainers = store.users.filter(u => u.rol_id == 2);
+
+      if (entity === 'users') {
+        titleEl.textContent = `Editează Utilizator #${id}`;
+        bodyEl.innerHTML = `
+          <div class="mb-3"><label class="form-label fw-medium">Nume complet</label><input type="text" id="edit_u_nume" class="form-control" value="${item.nume}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Email</label><input type="email" id="edit_u_email" class="form-control" value="${item.email}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Telefon</label><input type="text" id="edit_u_tel" class="form-control" value="${item.telefon || ''}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Rol</label>
+            <select id="edit_u_rol" class="form-select">
+              <option value="3" ${item.rol_id == 3 ? 'selected' : ''}>Client</option>
+              <option value="2" ${item.rol_id == 2 ? 'selected' : ''}>Trainer</option>
+              <option value="1" ${item.rol_id == 1 ? 'selected' : ''}>Admin</option>
+            </select>
+          </div>`;
+      } else if (entity === 'memberships') {
+        titleEl.textContent = `Editează Tip Abonament #${id}`;
+        bodyEl.innerHTML = `
+          <div class="mb-3"><label class="form-label fw-medium">Denumire</label><input type="text" id="edit_m_den" class="form-control" value="${item.denumire}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Preț (RON)</label><input type="number" step="0.01" id="edit_m_pret" class="form-control" value="${item.pret}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Durată (Zile)</label><input type="number" id="edit_m_dur" class="form-control" value="${item.durata_zile}"></div>`;
+      } else if (entity === 'subscriptions') {
+        titleEl.textContent = `Editează Abonament #${id}`;
+        bodyEl.innerHTML = `
+          <div class="mb-3"><label class="form-label fw-medium">Client</label>
+            <select id="edit_s_client" class="form-select">${clients.map(c => `<option value="${c.id}" ${c.id == item.client_id ? 'selected' : ''}>${c.nume}</option>`).join('')}</select>
+          </div>
+          <div class="mb-3"><label class="form-label fw-medium">Tip Abonament</label>
+            <select id="edit_s_type" class="form-select">${store.memberships.map(m => `<option value="${m.id}" ${m.id == item.membership_type_id ? 'selected' : ''}>${m.denumire}</option>`).join('')}</select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label fw-medium">Data Start</label><input type="date" id="edit_s_start" class="form-control" value="${String(item.data_start).split('T')[0]}"></div>
+            <div class="col-6"><label class="form-label fw-medium">Data Expirare</label><input type="date" id="edit_s_end" class="form-control" value="${String(item.data_sfarsit).split('T')[0]}"></div>
+          </div>
+          <div class="mb-3"><label class="form-label fw-medium">Status</label>
+            <select id="edit_s_status" class="form-select">
+              <option value="activ" ${item.status === 'activ' ? 'selected' : ''}>activ</option>
+              <option value="expirat" ${item.status === 'expirat' ? 'selected' : ''}>expirat</option>
+              <option value="anulat" ${item.status === 'anulat' ? 'selected' : ''}>anulat</option>
+            </select>
+          </div>`;
+      } else if (entity === 'classes') {
+        titleEl.textContent = `Editează Clasă Fitness #${id}`;
+        bodyEl.innerHTML = `
+          <div class="mb-3"><label class="form-label fw-medium">Titlu</label><input type="text" id="edit_c_titlu" class="form-control" value="${item.titlu}"></div>
+          <div class="mb-3"><label class="form-label fw-medium">Antrenor</label>
+            <select id="edit_c_trainer" class="form-select">${trainers.map(t => `<option value="${t.id}" ${t.id == item.trainer_id ? 'selected' : ''}>${t.nume}</option>`).join('')}</select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label fw-medium">Capacitate</label><input type="number" id="edit_c_cap" class="form-control" value="${item.capacitate_maxima}"></div>
+            <div class="col-6"><label class="form-label fw-medium">Sală</label><input type="text" id="edit_c_sala" class="form-control" value="${item.sala}"></div>
+          </div>
+          <div class="mb-3"><label class="form-label fw-medium">Data & Ora</label><input type="datetime-local" id="edit_c_data" class="form-control" value="${toLocalDatetimeInput(item.data_ora)}"></div>`;
+      } else if (entity === 'bookings') {
+        titleEl.textContent = `Editează Rezervare #${id}`;
+        bodyEl.innerHTML = `
+          <div class="mb-3"><label class="form-label fw-medium">Client</label>
+            <select id="edit_b_client" class="form-select">${clients.map(c => `<option value="${c.id}" ${c.id == item.client_id ? 'selected' : ''}>${c.nume}</option>`).join('')}</select>
+          </div>
+          <div class="mb-3"><label class="form-label fw-medium">Clasă</label>
+            <select id="edit_b_class" class="form-select">${store.classes.map(c => `<option value="${c.id}" ${c.id == item.class_id ? 'selected' : ''}>${c.titlu}</option>`).join('')}</select>
+          </div>
+          <div class="mb-3"><label class="form-label fw-medium">Status</label>
+            <select id="edit_b_status" class="form-select">
+              <option value="confirmata" ${item.status === 'confirmata' ? 'selected' : ''}>confirmata</option>
+              <option value="anulata" ${item.status === 'anulata' ? 'selected' : ''}>anulata</option>
+            </select>
+          </div>`;
+      }
+
+      editModal.show();
+    }
+
+    async function saveEdit() {
+      const { entity, id } = currentEdit;
+      let payload = {};
+
+      if (entity === 'users') {
+        payload = {
+          nume: document.getElementById('edit_u_nume').value,
+          email: document.getElementById('edit_u_email').value,
+          telefon: document.getElementById('edit_u_tel').value,
+          rol_id: document.getElementById('edit_u_rol').value
+        };
+      } else if (entity === 'memberships') {
+        payload = {
+          denumire: document.getElementById('edit_m_den').value,
+          pret: document.getElementById('edit_m_pret').value,
+          durata_zile: document.getElementById('edit_m_dur').value
+        };
+      } else if (entity === 'subscriptions') {
+        payload = {
+          client_id: document.getElementById('edit_s_client').value,
+          membership_type_id: document.getElementById('edit_s_type').value,
+          data_start: document.getElementById('edit_s_start').value,
+          data_sfarsit: document.getElementById('edit_s_end').value,
+          status: document.getElementById('edit_s_status').value
+        };
+      } else if (entity === 'classes') {
+        payload = {
+          titlu: document.getElementById('edit_c_titlu').value,
+          trainer_id: document.getElementById('edit_c_trainer').value,
+          capacitate_maxima: document.getElementById('edit_c_cap').value,
+          data_ora: document.getElementById('edit_c_data').value,
+          sala: document.getElementById('edit_c_sala').value
+        };
+      } else if (entity === 'bookings') {
+        payload = {
+          client_id: document.getElementById('edit_b_client').value,
+          class_id: document.getElementById('edit_b_class').value,
+          status: document.getElementById('edit_b_status').value
+        };
+      }
+
+      const ok = await apiCall(`/api/${entity}/${id}`, 'PUT', payload, 'Modificările au fost salvate!');
+      if (ok) {
+        editModal.hide();
+        loadAll();
+      }
+    }
+
+    async function delItem(url) {
+      if (!confirm('Sigur dorești ștergerea acestei înregistrări?')) return;
+      const ok = await apiCall(url, 'DELETE', null, 'Înregistrare ștearsă!');
+      if (ok) loadAll();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
