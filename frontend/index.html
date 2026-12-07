@@ -40,7 +40,12 @@
         </div>
         <div class="mb-3">
           <label class="form-label small fw-semibold">Parolă</label>
-          <input type="password" id="login_pass" class="form-control" placeholder="••••••••" required>
+          <div class="input-group">
+            <input type="password" id="login_pass" class="form-control" placeholder="••••••••" required>
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('login_pass', this)" title="Arată parola">
+              <i class="bi bi-eye-slash"></i>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Intră în cont</button>
 
@@ -70,7 +75,12 @@
         </div>
         <div class="mb-3">
           <label class="form-label small fw-semibold">Parolă</label>
-          <input type="password" id="reg_pass" class="form-control" placeholder="Minim 6 caractere" required>
+          <div class="input-group">
+            <input type="password" id="reg_pass" class="form-control" placeholder="Minim 6 caractere" required>
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('reg_pass', this)" title="Arată parola">
+              <i class="bi bi-eye-slash"></i>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Creează cont de Client</button>
       </form>
@@ -121,7 +131,6 @@
             <i class="bi bi-box-arrow-right"></i>
           </button>
         </div>
-        <div class="text-secondary" style="font-size: 0.72rem;">Etapa 3 • Autentificare & Roluri</div>
       </div>
     </aside>
 
@@ -395,6 +404,23 @@
       document.getElementById('loginForm').requestSubmit();
     }
 
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+        btn.title = 'Ascunde parola';
+      } else {
+        input.type = 'password';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+        btn.title = 'Arată parola';
+      }
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
       const res = await fetch('/api/auth/login', {
@@ -449,7 +475,7 @@
     }
 
     function applyRolePermissions() {
-      const role = Number(currentUser.rol_id); // 1=Admin, 2=Trainer, 3=Client
+      const role = Number(currentUser.rol_id);
       document.getElementById('loggedUserName').textContent = currentUser.nume;
       document.getElementById('loggedUserRole').textContent = currentUser.rol;
 
@@ -457,7 +483,6 @@
       document.querySelectorAll('.role-staff-only').forEach(el => el.classList.toggle('d-none', role === 3));
       document.querySelectorAll('.role-admin-client').forEach(el => el.classList.toggle('d-none', role === 2));
 
-      // Adaptări specifice pe rol
       document.getElementById('kpiCardUsers').classList.toggle('d-none', role === 3);
       document.getElementById('kpiCardSubs').classList.toggle('d-none', role === 2);
       document.getElementById('dashboardSubsPanel').classList.toggle('d-none', role === 2);
