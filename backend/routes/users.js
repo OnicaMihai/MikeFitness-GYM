@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcryptjs');
 const db = require('../db');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, requireRole(1, 2), async (req, res) => {
   try {
     const result = await db.query(`
       SELECT u.id, u.nume, u.email, u.telefon, u.rol_id, r.denumire AS rol 
@@ -14,12 +16,13 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
-  const { nume, email, parola_hash, telefon, rol_id } = req.body;
+router.post('/', verifyToken, requireRole(1), async (req, res) => {
+  const { nume, email, parola, telefon, rol_id } = req.body;
   try {
+    const hashed = await bcrypt.hash(parola || 'parola123', 10);
     const result = await db.query(
-      'INSERT INTO users (nume, email, parola_hash, telefon, rol_id) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [nume, email, parola_hash || 'parola123', telefon, rol_id || 3]
+      'INSERT INTO users (nume, email, parola_hash, telefon, rol_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, nume, email, telefon, rol_id',
+      [nume, email.trim().toLowerCase(), hashed, telefon, rol_id || 3]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -27,20 +30,29 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
-  const { nume, email, telefon, rol_id } = req.body;
+router.put('/:id', verifyToken, requireRole(1), async (req, res) => {
+  const { nume, email, telefon, rol_id, parola } = req.body;
   try {
-    const result = await db.query(
-      'UPDATE users SET nume = $1, email = $2, telefon = $3, rol_id = $4 WHERE id = $5 RETURNING *',
-      [nume, email, telefon, rol_id, req.params.id]
-    );
+    let result;
+    if (parola && parola.trim() !== '') {
+      const hashed = await bcrypt.hash(parola, 10);
+      result = await db.query(
+        'UPDATE users SET nume = $1, email = $2, telefon = $3, rol_id = $4, parola_hash = $5 WHERE id = $6 RETURNING id, nume, email, telefon, rol_id',
+        [nume, email.trim().toLowerCase(), telefon, rol_id, hashed, req.params.id]
+      );
+    } else {
+      result = await db.query(
+        'UPDATE users SET nume = $1, email = $2, telefon = $3, rol_id = $4 WHERE id = $5 RETURNING id, nume, email, telefon, rol_id',
+        [nume, email.trim().toLowerCase(), telefon, rol_id, req.params.id]
+      );
+    }
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireRole(1), async (req, res) => {
   try {
     await db.query('DELETE FROM users WHERE id = $1', [req.params.id]);
     res.json({ message: 'Utilizator șters' });

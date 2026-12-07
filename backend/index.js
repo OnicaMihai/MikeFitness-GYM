@@ -1,33 +1,32 @@
 const express = require('express');
+const cors = require('cors');
 const path = require('path');
+require('dotenv').config();
+
 const runSeed = require('./seed');
-const db = require('./db');
+const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
+const membershipsRoutes = require('./routes/memberships');
+const subscriptionsRoutes = require('./routes/subscriptions');
+const classesRoutes = require('./routes/classes');
+const bookingsRoutes = require('./routes/bookings');
 
 const app = express();
-app.use(express.json());
+const PORT = process.env.PORT || 5000;
 
-// Servește interfața direct din folderul frontend (aflat cu un nivel mai sus față de backend)
+app.use(cors());
+app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend')));
 
-runSeed();
+// Rute API
+app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/memberships', membershipsRoutes);
+app.use('/api/subscriptions', subscriptionsRoutes);
+app.use('/api/classes', classesRoutes);
+app.use('/api/bookings', bookingsRoutes);
 
-// Rute API CRUD
-app.use('/api/users', require('./routes/users'));
-app.use('/api/memberships', require('./routes/memberships'));
-app.use('/api/subscriptions', require('./routes/subscriptions'));
-app.use('/api/classes', require('./routes/classes'));
-app.use('/api/bookings', require('./routes/bookings'));
-
-app.get('/api/health', async (req, res) => {
-  try {
-    const result = await db.query('SELECT NOW()');
-    res.json({ message: 'Baza de date este conectata!', time: result.rows[0].now });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Serverul rulează pe http://localhost:${PORT}`);
+app.listen(PORT, async () => {
+  console.log(`Serverul rulează pe portul ${PORT}`);
+  await runSeed();
 });

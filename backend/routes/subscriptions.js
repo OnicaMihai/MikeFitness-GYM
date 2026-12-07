@@ -1,9 +1,22 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
+    if (Number(req.user.rol_id) === 3) {
+      const result = await db.query(`
+        SELECT s.id, s.client_id, s.membership_type_id, u.nume AS client, m.denumire AS abonament, s.data_start, s.data_sfarsit, s.status 
+        FROM subscriptions s
+        JOIN users u ON s.client_id = u.id
+        JOIN membership_types m ON s.membership_type_id = m.id
+        WHERE s.client_id = $1
+        ORDER BY s.id DESC
+      `, [req.user.id]);
+      return res.json(result.rows);
+    }
+
     const result = await db.query(`
       SELECT s.id, s.client_id, s.membership_type_id, u.nume AS client, m.denumire AS abonament, s.data_start, s.data_sfarsit, s.status 
       FROM subscriptions s
@@ -17,7 +30,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', verifyToken, requireRole(1), async (req, res) => {
   const { client_id, membership_type_id, data_start, data_sfarsit, status } = req.body;
   try {
     const result = await db.query(
@@ -30,7 +43,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, requireRole(1), async (req, res) => {
   const { client_id, membership_type_id, data_start, data_sfarsit, status } = req.body;
   try {
     const result = await db.query(
@@ -43,7 +56,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireRole(1), async (req, res) => {
   try {
     await db.query('DELETE FROM subscriptions WHERE id = $1', [req.params.id]);
     res.json({ message: 'Abonament șters' });

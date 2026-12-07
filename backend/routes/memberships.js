@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const result = await db.query('SELECT * FROM membership_types ORDER BY id ASC');
     res.json(result.rows);
@@ -11,7 +12,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', verifyToken, requireRole(1), async (req, res) => {
   const { denumire, pret, durata_zile } = req.body;
   try {
     const result = await db.query(
@@ -24,7 +25,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, requireRole(1), async (req, res) => {
   const { denumire, pret, durata_zile } = req.body;
   try {
     const result = await db.query(
@@ -37,7 +38,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireRole(1), async (req, res) => {
   try {
     await db.query('DELETE FROM membership_types WHERE id = $1', [req.params.id]);
     res.json({ message: 'Tip abonament șters' });
